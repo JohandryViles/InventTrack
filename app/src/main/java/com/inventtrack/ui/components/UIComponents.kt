@@ -1,13 +1,11 @@
 package com.inventtrack.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,8 +15,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
+import com.inventtrack.R
 import com.inventtrack.ui.theme.*
 
 @Composable
@@ -124,6 +124,9 @@ fun EmptyState(
     actionText: String? = null,
     onActionClick: (() -> Unit)? = null
 ) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.empty_animation))
+    val progress by animateLottieCompositionAsState(composition, iterations = LottieConstants.IterateForever)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -131,11 +134,13 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Fallback icon or static representation if no lottie file
-        Text(
-            text = "📭",
-            fontSize = 48.sp
-        )
+        Box(modifier = Modifier.size(120.dp), contentAlignment = Alignment.Center) {
+            LottieAnimation(
+                composition = composition,
+                progress = { progress },
+                modifier = Modifier.size(120.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = message,
