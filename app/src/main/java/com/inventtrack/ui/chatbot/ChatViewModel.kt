@@ -39,12 +39,13 @@ class ChatViewModel(
             _input.value = ""
         }
 
+        val historialPrevio = _messages.value.drop(1)
         _messages.update { it + ChatMessage(text = query, isUser = true) }
         _isTyping.value = true
 
         viewModelScope.launch {
             try {
-                val respuesta = chatRepository.ask(query)
+                val respuesta = chatRepository.ask(query, historialPrevio)
                 _messages.update { it + ChatMessage(text = respuesta, isUser = false) }
             } catch (e: Exception) {
                 _messages.update {
