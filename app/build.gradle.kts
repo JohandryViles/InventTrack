@@ -18,6 +18,15 @@ val supabaseAnonKey = localProps.getProperty("SUPABASE_ANON_KEY", "").trim()
 val geminiApiKey = localProps.getProperty("GEMINI_API_KEY", "").trim()
 val useFakeData = localProps.getProperty("USE_FAKE_DATA", "false").trim().toBoolean() ||
     supabaseUrl.isEmpty() || supabaseAnonKey.isEmpty()
+val releaseStoreFile = localProps.getProperty("RELEASE_STORE_FILE", "").trim()
+val releaseStorePassword = localProps.getProperty("RELEASE_STORE_PASSWORD", "").trim()
+val releaseKeyAlias = localProps.getProperty("RELEASE_KEY_ALIAS", "").trim()
+val releaseKeyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD", "").trim()
+val hasReleaseSigning = releaseStoreFile.isNotEmpty() &&
+    releaseStorePassword.isNotEmpty() &&
+    releaseKeyAlias.isNotEmpty() &&
+    releaseKeyPassword.isNotEmpty() &&
+    rootProject.file(releaseStoreFile).exists()
 
 android {
     namespace = "com.inventtrack"
@@ -34,6 +43,16 @@ android {
         buildConfigField("boolean", "USE_FAKE_DATA", useFakeData.toString())
         buildConfigField("String", "GEMINI_API_KEY", "\"\"")
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         debug {
             // Solo para pruebas locales en modo debug; en release nunca se incrusta la clave.
@@ -44,6 +63,9 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     buildFeatures {
