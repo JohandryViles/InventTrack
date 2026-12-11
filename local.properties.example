@@ -6,3 +6,8 @@ SUPABASE_ANON_KEY=
 # true = usar los repositorios fake en memoria (sin red). Si SUPABASE_URL está vacío se usa igual.
 USE_FAKE_DATA=false
 # NUNCA poner aquí la clave service_role ni la de Gemini.
+# Opcional: firma local para compilar APK release (NO subir el keystore ni contraseñas a Git).
+# RELEASE_STORE_FILE=keystore/inventtrack-release.jks
+# RELEASE_STORE_PASSWORD=
+# RELEASE_KEY_ALIAS=inventtrack
+# RELEASE_KEY_PASSWORD=
