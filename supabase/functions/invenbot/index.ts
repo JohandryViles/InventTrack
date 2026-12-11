@@ -1,12 +1,12 @@
 // InvenBot: asistente conversacional de inventario con Google Gemini API (capa gratuita).
 // Despliegue:
 //   supabase secrets set GEMINI_API_KEY=...
-//   (opcional) supabase secrets set GEMINI_MODEL=gemini-3.8-flash
+//   (opcional) supabase secrets set GEMINI_MODEL=gemini-2.5-flash
 //   supabase functions deploy invenbot
 // La clave de Gemini solo vive como secreto en Supabase; nunca en la app Android.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
+const DEFAULT_MODEL = "gemini-2.5-flash";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const MAX_PREGUNTA = 500;
 const MAX_HISTORIAL = 10;

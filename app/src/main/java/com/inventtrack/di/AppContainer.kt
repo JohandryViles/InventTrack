@@ -1,6 +1,8 @@
 package com.inventtrack.di
 
 import android.content.Context
+import com.inventtrack.BuildConfig
+import com.inventtrack.data.chat.GeminiChatRepository
 import com.inventtrack.data.chat.RuleBasedChatEngine
 import com.inventtrack.data.remote.SupabaseClientProvider
 import com.inventtrack.data.repository.AuthRepository
@@ -76,7 +78,8 @@ class DefaultAppContainer(
 class FakeAppContainer(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val dataSource: MockDataSource = MockDataSource()
+    private val dataSource: MockDataSource = MockDataSource(),
+    private val geminiApiKey: String = if (BuildConfig.DEBUG) BuildConfig.GEMINI_API_KEY else ""
 ) : AppContainer {
 
     override val authRepository: AuthRepository by lazy {
@@ -100,7 +103,18 @@ class FakeAppContainer(
     }
 
     override val chatRepository: ChatRepository by lazy {
-        FakeChatRepository(productRepository, movementRepository, ioDispatcher)
+        if (geminiApiKey.isNotBlank()) {
+            GeminiChatRepository(
+                apiKey = geminiApiKey,
+                productRepository = productRepository,
+                movementRepository = movementRepository,
+                loteRepository = loteRepository,
+                fallback = RuleBasedChatEngine(productRepository, movementRepository),
+                ioDispatcher = ioDispatcher
+            )
+        } else {
+            FakeChatRepository(productRepository, movementRepository, ioDispatcher)
+        }
     }
 
     override val loteRepository: com.inventtrack.data.repository.LoteRepository by lazy {

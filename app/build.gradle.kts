@@ -15,6 +15,7 @@ val localProps = Properties().apply {
 }
 val supabaseUrl = localProps.getProperty("SUPABASE_URL", "").trim()
 val supabaseAnonKey = localProps.getProperty("SUPABASE_ANON_KEY", "").trim()
+val geminiApiKey = localProps.getProperty("GEMINI_API_KEY", "").trim()
 val useFakeData = localProps.getProperty("USE_FAKE_DATA", "false").trim().toBoolean() ||
     supabaseUrl.isEmpty() || supabaseAnonKey.isEmpty()
 
@@ -31,12 +32,18 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
         buildConfigField("boolean", "USE_FAKE_DATA", useFakeData.toString())
+        buildConfigField("String", "GEMINI_API_KEY", "\"\"")
     }
     buildTypes {
+        debug {
+            // Solo para pruebas locales en modo debug; en release nunca se incrusta la clave.
+            buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("String", "GEMINI_API_KEY", "\"\"")
         }
     }
     buildFeatures {
