@@ -15,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
@@ -36,6 +37,7 @@ private const val GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v
 private const val MAX_PREGUNTA = 500
 private const val MAX_HISTORIAL = 10
 private const val TIMEOUT_MS = 15_000
+private const val REPO_TIMEOUT_MS = 5_000L
 
 private const val SYSTEM_PROMPT =
     "Eres InvenBot, asistente conversacional de inventario para una farmacia. " +
@@ -211,9 +213,15 @@ class GeminiChatRepository(
     override suspend fun ask(pregunta: String, historial: List<ChatMessage>): String =
         withContext(ioDispatcher) {
             try {
-                val productos = productRepository.observeProducts().first()
-                val movimientos = movementRepository.observeMovements().first()
-                val lotesPorVencer = loteRepository.observeProximosAVencer(30).first()
+                val productos = withTimeoutOrNull(REPO_TIMEOUT_MS) {
+                    productRepository.observeProducts().first()
+                }.orEmpty()
+                val movimientos = withTimeoutOrNull(REPO_TIMEOUT_MS) {
+                    movementRepository.observeMovements().first()
+                }.orEmpty()
+                val lotesPorVencer = withTimeoutOrNull(REPO_TIMEOUT_MS) {
+                    loteRepository.observeProximosAVencer(30).first()
+                }.orEmpty()
                 val resumen = construirResumenInventarioJson(productos, movimientos, lotesPorVencer)
                 val bodyJson = construirRequestGemini(pregunta, historial, resumen).toString()
 

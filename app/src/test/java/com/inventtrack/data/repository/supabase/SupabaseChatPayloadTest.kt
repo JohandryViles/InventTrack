@@ -1,11 +1,20 @@
 package com.inventtrack.data.repository.supabase
 
+import com.inventtrack.data.chat.RuleBasedChatEngine
 import com.inventtrack.data.model.ChatMessage
+import com.inventtrack.data.repository.ChatRepository
+import com.inventtrack.data.repository.fake.FakeAuthRepository
+import com.inventtrack.data.repository.fake.FakeMovementRepository
+import com.inventtrack.data.repository.fake.FakeProductRepository
+import com.inventtrack.data.source.MockDataSource
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SupabaseChatPayloadTest {
@@ -48,5 +57,59 @@ class SupabaseChatPayloadTest {
         assertEquals(10, turnos.size)
         assertEquals("Mensaje 5", turnos.first().jsonObject["texto"]?.jsonPrimitive?.content)
         assertEquals("Mensaje 14", turnos.last().jsonObject["texto"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun edgeFunctionFalla_delegaEnDirectAiFallbackConHistorial() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val mock = MockDataSource()
+        val products = FakeProductRepository(mock.productos(), dispatcher)
+        val auth = FakeAuthRepository(listOf(mock.cuentaDemo()), dispatcher)
+        val movements = FakeMovementRepository(mock.movimientos(), products, auth, dispatcher)
+        val ruleFallback = RuleBasedChatEngine(products, movements)
+
+        var preguntaRecibida = ""
+        var historialRecibido = emptyList<ChatMessage>()
+        val directAi = object : ChatRepository {
+            override suspend fun ask(pregunta: String, historial: List<ChatMessage>): String {
+                preguntaRecibida = pregunta
+                historialRecibido = historial
+                return "Respuesta directa de Gemini"
+            }
+        }
+        val repo = SupabaseChatRepository(
+            invokeEdgeFunction = { error("401 Invalid JWT") },
+            fallback = ruleFallback,
+            ioDispatcher = dispatcher,
+            directAiFallback = directAi
+        )
+        val historial = listOf(ChatMessage("Hola", isUser = true))
+
+        val respuesta = repo.ask("¿Qué debo reponer?", historial)
+
+        assertEquals("Respuesta directa de Gemini", respuesta)
+        assertEquals("¿Qué debo reponer?", preguntaRecibida)
+        assertEquals(historial, historialRecibido)
+    }
+
+    @Test
+    fun edgeFunctionFallaSinDirectAi_usaRuleBasedChatEngine() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val mock = MockDataSource()
+        val products = FakeProductRepository(mock.productos(), dispatcher)
+        val auth = FakeAuthRepository(listOf(mock.cuentaDemo()), dispatcher)
+        val movements = FakeMovementRepository(mock.movimientos(), products, auth, dispatcher)
+        val ruleFallback = RuleBasedChatEngine(products, movements)
+
+        val repo = SupabaseChatRepository(
+            invokeEdgeFunction = { null },
+            fallback = ruleFallback,
+            ioDispatcher = dispatcher,
+            directAiFallback = null
+        )
+
+        val respuesta = repo.ask("¿Qué productos tienen stock bajo?", emptyList())
+
+        assertTrue(respuesta.contains("stock bajo", ignoreCase = true))
     }
 }

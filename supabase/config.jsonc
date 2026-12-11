@@ -465,6 +465,13 @@
     // },
   },
 
+  "functions": {
+    "invenbot": {
+      // invenbot/index.ts valida el JWT del usuario explícitamente vía supabase.auth.getUser().
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

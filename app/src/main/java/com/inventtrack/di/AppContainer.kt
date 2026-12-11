@@ -42,7 +42,8 @@ interface AppContainer {
 class DefaultAppContainer(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val supabase: SupabaseClient = SupabaseClientProvider.client
+    private val supabase: SupabaseClient = SupabaseClientProvider.client,
+    private val geminiApiKey: String = BuildConfig.GEMINI_API_KEY
 ) : AppContainer {
 
     override val authRepository: AuthRepository by lazy {
@@ -66,7 +67,25 @@ class DefaultAppContainer(
     }
 
     override val chatRepository: ChatRepository by lazy {
-        SupabaseChatRepository(supabase, RuleBasedChatEngine(productRepository, movementRepository), ioDispatcher)
+        val ruleFallback = RuleBasedChatEngine(productRepository, movementRepository)
+        val directAiFallback = if (geminiApiKey.isNotBlank()) {
+            GeminiChatRepository(
+                apiKey = geminiApiKey,
+                productRepository = productRepository,
+                movementRepository = movementRepository,
+                loteRepository = loteRepository,
+                fallback = ruleFallback,
+                ioDispatcher = ioDispatcher
+            )
+        } else {
+            null
+        }
+        SupabaseChatRepository(
+            supabase = supabase,
+            fallback = ruleFallback,
+            ioDispatcher = ioDispatcher,
+            directAiFallback = directAiFallback
+        )
     }
 
     override val loteRepository: com.inventtrack.data.repository.LoteRepository by lazy {
@@ -79,7 +98,7 @@ class FakeAppContainer(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val dataSource: MockDataSource = MockDataSource(),
-    private val geminiApiKey: String = if (BuildConfig.DEBUG) BuildConfig.GEMINI_API_KEY else ""
+    private val geminiApiKey: String = BuildConfig.GEMINI_API_KEY
 ) : AppContainer {
 
     override val authRepository: AuthRepository by lazy {
