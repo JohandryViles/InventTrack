@@ -5,6 +5,7 @@ import android.os.StrictMode
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.inventtrack.data.remote.NetworkConnectivity
 import com.inventtrack.di.AppContainer
 import com.inventtrack.di.DefaultAppContainer
 import com.inventtrack.di.FakeAppContainer
@@ -29,6 +30,7 @@ open class InventTrackApplication : Application() {
                     .build()
             )
         }
+        NetworkConnectivity.init(this)
         container = createContainer()
 
         val alertsWorkRequest = PeriodicWorkRequestBuilder<AlertsWorker>(12, TimeUnit.HOURS)
