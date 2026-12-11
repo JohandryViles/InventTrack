@@ -1,6 +1,7 @@
 package com.inventtrack.data.repository.fake
 
 import com.inventtrack.data.chat.RuleBasedChatEngine
+import com.inventtrack.data.model.ChatMessage
 import com.inventtrack.data.repository.ChatRepository
 import com.inventtrack.data.repository.MovementRepository
 import com.inventtrack.data.repository.ProductRepository
@@ -17,7 +18,7 @@ class FakeChatRepository(
 
     private val engine = RuleBasedChatEngine(productRepository, movementRepository)
 
-    override suspend fun ask(pregunta: String): String = withContext(ioDispatcher) {
+    override suspend fun ask(pregunta: String, historial: List<ChatMessage>): String = withContext(ioDispatcher) {
         delay(CHAT_DELAY_MS)
         engine.responder(pregunta)
     }

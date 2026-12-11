@@ -1,5 +1,6 @@
 package com.inventtrack.ui.chatbot
 
+import com.inventtrack.data.model.ChatMessage
 import com.inventtrack.data.repository.ChatRepository
 import com.inventtrack.data.repository.fake.FakeAuthRepository
 import com.inventtrack.data.repository.fake.FakeChatRepository
@@ -114,7 +115,7 @@ class ChatViewModelTest {
     @Test
     fun send_errorEnRepositorio_muestraMensajeDeErrorAmigable() = runTest(testDispatcher) {
         val failingRepo = object : ChatRepository {
-            override suspend fun ask(pregunta: String): String {
+            override suspend fun ask(pregunta: String, historial: List<ChatMessage>): String {
                 throw RuntimeException("Fallo de red o repositorio")
             }
         }
@@ -128,5 +129,29 @@ class ChatViewModelTest {
         assertFalse(messages[2].isUser)
         assertTrue(messages[2].text.contains("error"))
         assertFalse(vm.isTyping.value)
+    }
+
+    @Test
+    fun send_enTurnosSiguientes_enviaHistorialDeConversacionSinSaludoInicial() = runTest(testDispatcher) {
+        val historialesRecibidos = mutableListOf<List<ChatMessage>>()
+        val recordingRepo = object : ChatRepository {
+            override suspend fun ask(pregunta: String, historial: List<ChatMessage>): String {
+                historialesRecibidos.add(historial)
+                return "Respuesta a: $pregunta"
+            }
+        }
+        val vm = ChatViewModel(recordingRepo)
+
+        vm.send("¿Cuánto paracetamol hay?")
+        advanceUntilIdle()
+
+        vm.send("¿Y debo reponerlo?")
+        advanceUntilIdle()
+
+        assertEquals(2, historialesRecibidos.size)
+        assertTrue(historialesRecibidos[0].isEmpty())
+        assertEquals(2, historialesRecibidos[1].size)
+        assertEquals(ChatMessage("¿Cuánto paracetamol hay?", isUser = true), historialesRecibidos[1][0])
+        assertEquals(ChatMessage("Respuesta a: ¿Cuánto paracetamol hay?", isUser = false), historialesRecibidos[1][1])
     }
 }

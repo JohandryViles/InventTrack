@@ -19,7 +19,7 @@ Abrir este directorio en Android Studio, sincronizar Gradle y ejecutar `app` en 
 
 Las claves nunca se suben al repositorio. Copiar `local.properties.example` como `local.properties` (ya está en `.gitignore`) y completar `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Supabase → Project Settings → API). Gradle las pasa a `BuildConfig`. Si están vacías, o con `USE_FAKE_DATA=true`, la app usa los repositorios fake en memoria (`FakeAppContainer`), útil para trabajar sin red.
 
-La app solo lleva la clave **anon**, que es pública: la seguridad la ponen las políticas RLS. La clave `service_role` y la de Anthropic nunca van en la app; la de Anthropic vive solo como secreto de la Edge Function.
+La app solo lleva la clave **anon**, que es pública: la seguridad la ponen las políticas RLS. La clave `service_role` y la de Gemini nunca van en la app; `GEMINI_API_KEY` vive solo como secreto de la Edge Function.
 
 ### Configurar el proyecto Supabase (una vez)
 
@@ -27,7 +27,7 @@ La app solo lleva la clave **anon**, que es pública: la seguridad la ponen las 
 2. SQL Editor: ejecutar `supabase/migrations/0001_init.sql`.
 3. Authentication → Users → Add user: crear la cuenta demo con rol admin según las instrucciones del equipo.
 4. SQL Editor: ejecutar `supabase/seed.sql` (datos de `MockDataSource`).
-5. InvenBot: `supabase link --project-ref <ref>`, `supabase secrets set ANTHROPIC_API_KEY=...` y `supabase functions deploy invenbot`.
+5. InvenBot (Google Gemini API, capa gratuita): `supabase link --project-ref <ref>`, `supabase secrets set GEMINI_API_KEY=...` y `supabase functions deploy invenbot`.
 
 ### Qué hay en la base de datos
 
@@ -81,7 +81,7 @@ Los datos de ejemplo se usan en los repositorios fake para pruebas y demostracio
 
 - `local.properties` está ignorado por Git y contiene solo valores locales de configuración.
 - La aplicación usa la clave pública anon de Supabase; la protección de datos depende de RLS.
-- Las claves `service_role` y Anthropic permanecen fuera de la aplicación. La clave de Anthropic se configura como secreto de la Edge Function.
+- Las claves `service_role` y `GEMINI_API_KEY` permanecen fuera de la aplicación. La clave de Gemini se configura como secreto de la Edge Function.
 - Las pruebas unitarias usan fakes y no necesitan credenciales reales.
 
 ## Equipo de desarrollo
