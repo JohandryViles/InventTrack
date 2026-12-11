@@ -36,6 +36,22 @@ class RemoteErrorsTest {
     }
 
     @Test
+    fun `IOException con mensaje Unable to resolve host sin cause y con internet indica servidor no disponible`() {
+        val error = IOException(
+            """HTTP request to https://example.supabase.co/auth/v1/token (POST) failed with message: Unable to resolve host "example.supabase.co": No address associated with hostname"""
+        )
+        val mensaje = error.mensajeUsuario(mensajes, tieneInternet = { true })
+        assertEquals(MENSAJE_SERVIDOR_NO_DISPONIBLE, mensaje)
+    }
+
+    @Test
+    fun `IOException con mensaje Unable to resolve host sin internet muestra sin conexion`() {
+        val error = IOException("""Unable to resolve host "example.supabase.co": No address associated with hostname""")
+        val mensaje = error.mensajeUsuario(mensajes, tieneInternet = { false })
+        assertEquals(MENSAJE_SIN_CONEXION, mensaje)
+    }
+
+    @Test
     fun `SocketTimeoutException muestra mensaje de tiempo agotado`() {
         val error = SocketTimeoutException("timeout")
         val mensaje = error.mensajeUsuario(mensajes, tieneInternet = { true })

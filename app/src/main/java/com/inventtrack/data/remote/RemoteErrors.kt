@@ -43,11 +43,23 @@ private fun Throwable.causas(): Sequence<Throwable> =
 
 private fun Throwable.mensajeErrorRed(tieneInternet: () -> Boolean): String {
     val causas = causas().toList()
+    val detalle = causas.mapNotNull { it.message }.joinToString(" ")
+    val esTimeout = causas.any { it is SocketTimeoutException } ||
+        detalle.contains("timed out", ignoreCase = true) ||
+        detalle.contains("timeout", ignoreCase = true)
+    val esSsl = causas.any { it is SSLException } ||
+        detalle.contains("ssl", ignoreCase = true) ||
+        detalle.contains("certpath", ignoreCase = true) ||
+        detalle.contains("certificate", ignoreCase = true)
+    val esHostNoResuelto = causas.any { it is UnknownHostException || it is UnresolvedAddressException } ||
+        detalle.contains("unable to resolve host", ignoreCase = true) ||
+        detalle.contains("no address associated with hostname", ignoreCase = true) ||
+        detalle.contains("unknown host", ignoreCase = true)
     return when {
-        causas.any { it is SocketTimeoutException } -> MENSAJE_TIEMPO_AGOTADO
-        causas.any { it is SSLException } -> MENSAJE_ERROR_SSL
-        causas.any { it is UnknownHostException || it is UnresolvedAddressException } &&
-            runCatching { tieneInternet() }.getOrDefault(false) -> MENSAJE_SERVIDOR_NO_DISPONIBLE
+        esTimeout -> MENSAJE_TIEMPO_AGOTADO
+        esSsl -> MENSAJE_ERROR_SSL
+        esHostNoResuelto && runCatching { tieneInternet() }.getOrDefault(false) ->
+            MENSAJE_SERVIDOR_NO_DISPONIBLE
         else -> MENSAJE_SIN_CONEXION
     }
 }
